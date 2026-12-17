@@ -59,7 +59,7 @@ It records the team's manual production functional verification. The QA report a
 No. Numeric performance, long-term uptime, WCAG conformance, independent security audit, and load-capacity guarantees require separate measurements and are not claimed by the functional PASS result.
 
 **What is included in the Beta scope?**  
-The student-facing journey: account access, topic selection, speaking practice, audio workflow, AI feedback, and progress review. Instructor and administrator capabilities outside that journey are deferred.
+The student-facing journey: account access, topic selection, speaking practice, audio workflow, AI feedback, and progress review. Instructor and administrator capabilities (classes, assignments, submission review, score override, CSV export and role management) were added after the Beta release and passed acceptance tests AT-06 and AT-12 to AT-15.
 
 ## Final message
 

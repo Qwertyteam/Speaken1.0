@@ -1,7 +1,5 @@
-
+# Default ignored files
 /shelf/
 /workspace.xml
-/queries/
-/dataSources/
-/dataSources.local.xml
+# Editor-based HTTP Client requests
 /httpRequests/

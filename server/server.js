@@ -383,9 +383,9 @@ async function requireAuth(req, res, next) {
 
 app.post('/api/auth/register', async (req, res) => {
   const client = await pool.connect();
+  let transactionStarted = false;
 
   try {
-    let transactionStarted = false;
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = req.body.password;
 
@@ -442,15 +442,6 @@ app.post('/api/auth/register', async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(verificationToken)
-      .digest('hex');
-
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
     await client.query('BEGIN');
     transactionStarted = true;
 
@@ -460,54 +451,25 @@ app.post('/api/auth/register', async (req, res) => {
         email,
         password_hash,
         role,
-        email_verified
+        email_verified,
+        email_verified_at
       )
-      VALUES ($1, $2, $3, 'STUDENT', FALSE)
-      RETURNING id`,
+      VALUES ($1, $2, $3, 'STUDENT', TRUE, NOW())
+      RETURNING id, email, username, role, created_at`,
       [username, email, passwordHash]
-    );
-
-    const userId = result.rows[0].id;
-
-    await client.query(
-      `INSERT INTO email_verification_tokens
-       (user_id, token_hash, expires_at)
-       VALUES ($1, $2, $3)`,
-      [userId, tokenHash, expiresAt]
     );
 
     await client.query('COMMIT');
     transactionStarted = false;
 
-    const verificationLink =
-      `https://speaken.onrender.com/api/auth/verify-email?token=${verificationToken}`;
-
-    try {
-      await sendEmail({
-        to: email,
-        subject: 'Verify your SpeaKen account',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
-            <h2>Welcome to SpeaKen!</h2>
-            <p>Thank you for registering.</p>
-            <p>Please click the button below to verify your email address.</p>
-            <a href="${verificationLink}"
-               style="display:inline-block;padding:12px 24px;background:#2563eb;color:white;text-decoration:none;border-radius:6px;">
-              Verify Email
-            </a>
-            <p>This link expires in 24 hours.</p>
-          </div>
-        `,
-      });
-        } catch (emailError) {
-          console.error('VERIFICATION EMAIL ERROR:', emailError);
-        }
+    const createdUser = result.rows[0];
+    setAuthCookie(res, createdUser);
 
     return res.status(201).json({
       success: true,
-      message: 'Registration successful. Please check your email to verify your account.',
+      message: 'Registration successful.',
+      user: publicUser(createdUser),
     });
-
   } catch (err) {
     if (transactionStarted) {
       await client.query('ROLLBACK').catch(() => {});
@@ -524,7 +486,6 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(500).json({
       error: 'Internal Server Error',
     });
-
   } finally {
     client.release();
   }

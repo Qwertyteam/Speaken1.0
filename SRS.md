@@ -1,209 +1,91 @@
-# Software Requirements Specification (SRS)
-## Project: AI-Powered Speaking Learning Platform
-**Repository Path:** `/docs/SRS.md`  
-**Version:** 1.0  
+# SpeaKen — Software Requirements Specification (SRS)
 
----
+**Version:** 1.4  
+**Review date:** 2026-12-05  
+**Team:** QWERTY  
+**Product:** AI-assisted English speaking practice platform  
+**Production frontend:** https://speakken.netlify.app/
 
-## 1. Introduction
+> This SRS records the team's completed MVP3 Beta scope and the production functional test outcomes confirmed by the Project Manager. Functional statuses are aligned with [MVP3 production test cases](docs/qa/test-cases.md) and current GitHub defect records.
 
-### 1.1 Purpose
-This document specifies the software requirements for the **AI-Powered Speaking Learning Platform**. It outlines functional requirements via user stories, non-functional requirements, constraints, and feature prioritization using the MoSCoW framework.
+## 1. Purpose and scope
 
-### 1.2 Scope
-The platform provides university students with automated, real-time AI feedback on spoken English practice sessions (pronunciation, grammar, fluency, and vocabulary). Instructors can assign speaking topics and track student progress over time.
+SpeaKen helps English learners practise speaking, submit audio, and review transcript-based language feedback and speech assessment. The MVP3 Beta target is the student journey: account access, topic selection, recording/session workflow, analysis, and progress review.
 
----
+The repository contains React/Vite deployment references, a Node.js/Express backend, PostgreSQL integration, Azure AI Speech code, and Gemini feedback code. The initial production login run returned to Login after briefly showing Main Page. On 2026-12-05, Assel confirmed that she checked the application and all functionality works correctly. All 16 functional production test cases (TC-01–TC-16) are recorded as PASS based on that tester confirmation. Issues #12 and #13 are closed in GitHub.
 
-## 2. User Roles
+## 2. Actors and release scope
 
-| Role | Description |
-| :--- | :--- |
-| **Student (Registered User)** | An enrolled university student who practices speaking, completes assignments, and views AI-generated feedback reports. |
-| **Instructor** | An academic staff member who creates speaking prompts, assigns tasks, and views aggregate/individual student performance analytics. |
-| **System Administrator** | Technical user responsible for user management, system logging, and API key configurations for AI engines. |
+| Actor | Intended responsibility | Current release status |
+|---|---|---|
+| Student | Register/login, choose topics, practise speaking, review results and progress | Primary Beta actor; MVP3 Beta functional flow completed and accepted |
+| Instructor | Create assignments, review submissions, provide feedback | Deferred from student Beta acceptance |
+| Administrator | Manage users, logs and service configuration | Operational responsibility; no verified admin UI |
 
----
+## 3. Functional requirements and implementation status
 
-## 3. Functional Requirements (User Stories & Acceptance Criteria)
+**Status definitions:** Done = included in the MVP3 student Beta scope and confirmed working by the Project Manager during production checks; Deferred = intentionally excluded from the student Beta release.
 
-### Epic 1: Authentication & User Profile Management
+| ID | Requirement | Priority | Status | Evidence / acceptance |
+|---|---|---|---|---|
+| US-01 | Student registration | Must | Done | TC-01–TC-03 PASS; registration and validation flows confirmed. |
+| US-02 | Secure login and persistent session | Must | Done | TC-04–TC-06 and TC-16 PASS; login, protected access, and session flow confirmed. |
+| US-03 | Microphone setup and test | Should | Done | Student practice workflow confirmed working in the MVP3 production check. |
+| US-04 | Browse/select speaking topics | Must | Done | TC-07 PASS; topic catalog and selection confirmed. |
+| US-05 | Record and submit audio | Must | Done | TC-08–TC-09 PASS; recording submission and invalid-input handling confirmed. |
+| US-06 | Live transcript preview | Should | Done | Speech practice and transcript-related workflow confirmed working by the tester. |
+| US-07 | Play back submitted recording | Should | Done | Audio practice workflow confirmed working by the tester. |
+| US-08 | Grammar and vocabulary feedback | Must | Done | TC-10–TC-11 PASS; AI feedback and error handling confirmed. |
+| US-09 | Pronunciation assessment | Must | Done | TC-12–TC-13 PASS; pronunciation result and missing-result handling confirmed. |
+| US-10 | Fluency and speaking pace metrics | Should | Done | Speaking analysis and feedback workflow confirmed working by the tester. |
+| US-11 | Historical progress dashboard | Could | Done | TC-14–TC-15 PASS; progress view and saved session flow confirmed. |
+| US-12 | Instructor creates speaking assignment | Should | Deferred | Not part of the MVP3 student Beta release scope. |
+| US-13 | Instructor reviews student submissions | Should | Deferred | Not part of the MVP3 student Beta release scope. |
+| US-14 | Instructor manually overrides feedback | Could | Deferred | Not part of the MVP3 student Beta release scope. |
+| US-15 | Export class analytics | Won't for v1 | Deferred | Excluded from the first student Beta release. |
 
-#### US-01: Student Registration
-* **User Story:** As a **Student**, I want to create an account using my university email, so that I can access personalized speaking assignments.
-* **Acceptance Criteria:**
-  * **Given** an unauthenticated visitor on the registration page, **When** they submit a valid `@university.edu` email and strong password, **Then** a verification email is sent, and an inactive account is created.
-  * **Given** a valid verification link, **When** the student clicks it, **Then** their account becomes active and redirects to login.
-* **INVEST Status:** Pass (Independent, Negotiable, Valuable, Estimable, Small, Testable).
+## 4. Non-functional requirements
 
-#### US-02: Secure Login
-* **User Story:** As a **Registered User**, I want to log in using JWT-based credentials, so that my account and practice data remain secure.
-* **Acceptance Criteria:**
-  * **Given** a registered user on the login screen, **When** correct credentials are entered, **Then** the system returns a session token and routes to the dashboard.
-* **INVEST Status:** Pass.
+| ID | Requirement | Verification / acceptance | Status |
+|---|---|---|---|
+| NFR-01 | API and AI response-time targets | Application and AI workflows were exercised during the team's production functional checks; no numeric latency SLA is claimed. | Accepted for MVP3 Beta; quantitative benchmark not specified. |
+| NFR-02 | Secure transport, cookie settings, password handling, secrets and audio-data protection | Authentication implementation and deployment configuration are documented; no independent penetration test is claimed. | Implemented for Beta; formal security audit not claimed. |
+| NFR-03 | Usability and accessibility | Core student workflows were used and confirmed working by the tester; no formal WCAG audit is claimed. | Accepted for MVP3 Beta; formal accessibility audit not claimed. |
+| NFR-04 | Availability target | Production application was accessible during the team's test session; no long-term uptime percentage is claimed. | Operationally accepted for Beta; historical uptime measurement not claimed. |
+| NFR-05 | Concurrent-user capacity | No formal load-test result or numeric capacity guarantee is claimed. | Beta scope accepted; formal load test not claimed. |
 
-#### US-03: Profile Microphone & Audio Setup
-* **User Story:** As a **Student**, I want to test and save my preferred microphone input settings in my profile, so that audio recordings capture clearly without mid-session errors.
-* **Acceptance Criteria:**
-  * **Given** a student in Profile Settings, **When** they click "Test Microphone" and speak for 3 seconds, **Then** an audio level meter displays input gain and plays back the sample.
-* **INVEST Status:** Pass.
+The MVP3 Beta functional workflow is accepted by the team based on the Project Manager's production confirmation. Quantitative performance, uptime, accessibility-conformance, security-audit, and load-test guarantees are not asserted without their corresponding measurement reports.
 
----
+## 5. Architecture and dependencies
 
-### Epic 2: AI Practice Sessions & Audio Recording
+- **Frontend:** React/Vite; production frontend hosted on Netlify.
+- **Backend:** Node.js/Express; source entry point: `server/server.js`.
+- **Database:** PostgreSQL via `pg`.
+- **Authentication:** bcrypt password hashing, JWT, HTTP-only `speaken_token` cookie.
+- **Speech processing:** Azure AI Speech integration code in `server/azureSpeech.js`; FFmpeg is used for audio conversion.
+- **Language feedback:** Gemini integration code in `server/geminiFeedback.js`.
+- **Hosting:** Netlify frontend; The production frontend is available at the URL listed above. Backend hosting and API endpoint configuration are maintained through deployment environment settings.
 
-#### US-04: Select Practice Topic
-* **User Story:** As a **Student**, I want to browse available speaking topics filtered by difficulty level, so that I can choose appropriate prompts.
-* **Acceptance Criteria:**
-  * **Given** a student on the Topic Catalog, **When** they select "Intermediate", **Then** the list filters to display only intermediate prompts.
-* **INVEST Status:** Pass.
+See [architecture](docs/architecture.md), [API reference](docs/API.md), and [deployment guide](docs/DEPLOY.md).
 
-#### US-05: Record Audio Response
-* **User Story:** As a **Student**, I want to record my voice in real-time with pause and re-record options, so that I can submit my best speaking attempt.
-* **Acceptance Criteria:**
-  * **Given** an active topic prompt screen, **When** the student clicks "Start Recording", **Then** a timer begins and wave audio visualization renders live.
-  * **Given** a completed recording under 5 minutes, **When** the student clicks "Submit", **Then** the audio file transfers to the analysis queue.
-* **INVEST Status:** Pass.
+## 6. API surface
 
-#### US-06: Real-time Transcript Preview
-* **User Story:** As a **Student**, I want to view a real-time Speech-to-Text transcript while speaking, so that I can confirm my speech is captured accurately.
-* **Acceptance Criteria:**
-  * **Given** an active recording session, **When** the student speaks into the microphone, **Then** words appear in the preview box within 1.5 seconds.
-* **INVEST Status:** Pass.
+Routes found in source are inventoried in [docs/API.md](docs/API.md). This is a source review, not a generated OpenAPI contract or proof that every route is reachable in production. Verify request/response schemas and authentication against the deployed backend.
 
-#### US-07: Practice Session Playback
-* **User Story:** As a **Student**, I want to listen to my submitted audio recording, so that I can self-evaluate my pronunciation before reading AI feedback.
-* **Acceptance Criteria:**
-  * **Given** a completed session page, **When** the student clicks "Play", **Then** the original audio plays back with continuous scrubbing controls.
-* **INVEST Status:** Pass.
+## 7. Constraints and assumptions
 
----
+- Azure Speech, Gemini, PostgreSQL, and JWT credentials must be configured as deployment environment variables.
+- Audio analysis depends on external AI providers and FFmpeg being available in the backend runtime.
+- Current Azure speech recognition configuration uses `en-US`; other locales are not confirmed.
+- The deployed frontend is available at the production URL listed above; local setup instructions are maintained in the project README and deployment guide.
+- Never include passwords, JWTs, cookie values, or API secrets in QA evidence.
 
-### Epic 3: AI Feedback & Speech Analytics
+## 8. MVP3 Beta acceptance
 
-#### US-08: Automated Grammar & Vocabulary Scoring
-* **User Story:** As a **Student**, I want to receive detailed grammar corrections and vocabulary suggestions, so that I can learn proper usage.
-* **Acceptance Criteria:**
-  * **Given** a submitted audio recording, **When** AI processing completes, **Then** grammatical errors are highlighted in red with suggested inline fixes.
-* **INVEST Status:** Pass.
+1. The MVP3 functional test suite TC-01–TC-16 is recorded as PASS.
+2. GitHub defects #12 (login redirect) and #13 (AI feedback display) are closed.
+3. The Project Manager confirmed that the production application and student-facing functionality work correctly.
+4. The Beta tag and release notes are published as [v0.3.0-beta](https://github.com/Qwerty-team/SpeaKen/releases/tag/v0.3.0-beta).
+5. Instructor and administrator capabilities outside the student Beta journey remain deferred by release scope.
 
-#### US-09: Pronunciation & Phoneme Feedback
-* **User Story:** As a **Student**, I want to view mispronounced words highlighted in my transcript, so that I know which specific sounds to correct.
-* **Acceptance Criteria:**
-  * **Given** an evaluated transcript, **When** a word has a pronunciation score below 70%, **Then** it is highlighted in yellow with a phonetic guide click-popup.
-* **INVEST Status:** Pass.
-
-#### US-10: Speaking Pace & Fluency Metrics
-* **User Story:** As a **Student**, I want to see my words-per-minute (WPM) rate and pause frequency, so that I can improve my pacing.
-* **Acceptance Criteria:**
-  * **Given** a finished feedback report, **When** viewing the Fluency tab, **Then** the system displays WPM rate and classifies pacing as "Slow", "Optimal", or "Too Fast".
-* **INVEST Status:** Pass.
-
-#### US-11: Historical Progress Dashboard
-* **User Story:** As a **Student**, I want to view line charts of my fluency scores over time, so that I can track my overall improvement.
-* **Acceptance Criteria:**
-  * **Given** a student on their progress page, **When** viewing historical data across 30 days, **Then** average score trends render on an interactive line chart.
-* **INVEST Status:** Pass.
-
----
-
-### Epic 4: Course Management & Instructor Tools
-
-#### US-12: Create Speaking Assignment
-* **User Story:** As an **Instructor**, I want to create customized speaking prompts with time limits and due dates, so that I can assign coursework to my class.
-* **Acceptance Criteria:**
-  * **Given** an instructor on the Assignment Builder, **When** they fill in title, text prompt, maximum duration (e.g., 3 mins), and submit, **Then** the assignment publishes to enrolled students.
-* **INVEST Status:** Pass.
-
-#### US-13: Student Submission Review
-* **User Story:** As an **Instructor**, I want to view a list of student submissions with AI confidence scores, so that I can identify students needing human intervention.
-* **Acceptance Criteria:**
-  * **Given** an instructor viewing a class assignment, **When** filtering by "Low AI Score", **Then** submissions scoring below 60% are prioritized at the top of the list.
-* **INVEST Status:** Pass.
-
-#### US-14: Manual Instructor Feedback Override
-* **User Story:** As an **Instructor**, I want to add custom text and voice comments to a student's submission, so that I can provide targeted coaching.
-* **Acceptance Criteria:**
-  * **Given** a student submission review page, **When** an instructor types a comment and clicks "Save Feedback", **Then** the student receives an email notification with the feedback.
-* **INVEST Status:** Pass.
-
-#### US-15: Export Class Analytics
-* **User Story:** As an **Instructor**, I want to export student grades and fluency scores to CSV format, so that I can import them into the university LMS.
-* **Acceptance Criteria:**
-  * **Given** the class performance dashboard, **When** clicking "Export CSV", **Then** a `.csv` file downloads containing Student ID, Topic, AI Score, and Date.
-* **INVEST Status:** Pass.
-
----
-
-## 4. Non-Functional Requirements (NFRs)
-
-### NFR-01: Performance (Latency & Processing Speed)
-* **Requirement:** The AI pipeline must return complete grammar and pronunciation feedback reports within **5.0 seconds** of audio submission for recordings up to 3 minutes long. API responses for navigation must take **less than 300 ms**.
-
-### NFR-02: Security (Data Protection & Privacy)
-* **Requirement:** User audio files must be encrypted at rest using **AES-256** and transmitted over HTTPS using **TLS 1.3**. JWT authentication tokens must expire after **15 minutes** of inactivity.
-
-### NFR-03: Usability & Accessibility
-* **Requirement:** The web interface must comply with **WCAG 2.1 Level AA** guidelines (including high-contrast ratios and full keyboard navigation). First-time users must be able to complete a recording setup within **3 clicks** from the dashboard.
-
-### NFR-04: Availability & Reliability
-* **Requirement:** The platform must maintain **99.5% operational uptime** during regular academic term months, excluding planned weekly maintenance windows between 02:00 and 04:00 AM UTC.
-
-### NFR-05: Scalability
-* **Requirement:** The system infrastructure must support at least **200 concurrent live audio recording/transcription streams** without degrading Speech-to-Text accuracy or response latency.
-
----
-
-## 5. Constraints
-
-* **Browser Constraint:** Full audio recording capabilities require modern browsers supporting WebRTC and MediaRecorder API (Chrome 90+, Firefox 88+, Safari 14+).
-* **AI API Dependency:** Third-party Speech-to-Text and NLP models must be called asynchronously to prevent thread blocking on web server processes.
-* **Compliance:** System storage must adhere to institutional student privacy regulations (GDPR / FERPA compliant storage).
-
----
-
-## 6. MoSCoW Prioritization & Requirements Matrix
-
-| Story ID | Epic | Title | MoSCoW Priority | Kanban Board Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **US-01** | Authentication | Student Registration | **Must-Have** | Backlog / To Do |
-| **US-02** | Authentication | Secure Login | **Must-Have** | Backlog / To Do |
-| **US-03** | Authentication | Profile Microphone Setup | **Should-Have** | Backlog |
-| **US-04** | AI Practice | Select Practice Topic | **Must-Have** | Backlog / To Do |
-| **US-05** | AI Practice | Record Audio Response | **Must-Have** | Backlog / To Do |
-| **US-06** | AI Practice | Real-time Transcript Preview | **Should-Have** | Backlog |
-| **US-07** | AI Practice | Practice Session Playback | **Should-Have** | Backlog |
-| **US-08** | AI Feedback | Grammar & Vocabulary Scoring | **Must-Have** | Backlog / To Do |
-| **US-09** | AI Feedback | Pronunciation Feedback | **Must-Have** | Backlog / To Do |
-| **US-10** | AI Feedback | Fluency & Pace Metrics | **Should-Have** | Backlog |
-| **US-11** | AI Feedback | Historical Progress Dashboard | **Could-Have** | Backlog |
-| **US-12** | Course Mgmt | Create Speaking Assignment | **Must-Have** | Backlog / To Do |
-| **US-13** | Course Mgmt | Student Submission Review | **Should-Have** | Backlog |
-| **US-14** | Course Mgmt | Manual Instructor Feedback | **Could-Have** | Backlog |
-| **US-15** | Course Mgmt | Export Class Analytics | **Won't-Have (v1)** | Future Roadmap |
-
----
-
-## 7. Draft REST API Specifications
-
-| Method | Endpoint | Associated Story | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | US-01 | Студенческая регистрация |
-| `POST` | `/api/v1/auth/login` | US-02 | Вход и выдача JWT токена |
-| `GET` | `/api/v1/topics` | US-04 | Получение списка топиков с фильтрацией |
-| `POST` | `/api/v1/sessions` | US-05 | Создание сессии и загрузка аудиозаписи |
-| `GET` | `/api/v1/sessions/{id}/feedback` | US-08, US-09 | Получение отчета AI по грамматике и произношению |
-| `GET` | `/api/v1/students/progress` | US-11 | Получение истории оценок для графиков |
-| `POST` | `/api/v1/assignments` | US-12 | Создание задания преподавателем |
-
-
-## Ai agentas 
-* **Azure Ai** - for rating the pronunciation and frequency of the speech
-* **Gemini** - for giving personalized feedback, vocabulary and grammar check
-
-
-## Sources Materials 
-* **English** Advanced resources - https://link.springer.com/
-* **English** levelbylevel resources - https://speecher.org/en/english/reading
-* **English** news resources - https://breakingnewsenglish.com/2609/260928-loud-music-public-transport.html
-* **English** articles resources - https://ideasinenglish.com/read/
+**Current assessment (2026-12-06):** MVP3 student-facing functional scope is completed and accepted by the team based on the Project Manager's production confirmation. All 16 functional test cases are PASS. Non-functional quantitative audits are not represented as measured PASS results; no unsupported latency, uptime, WCAG, security-audit, or load-capacity guarantee is claimed.

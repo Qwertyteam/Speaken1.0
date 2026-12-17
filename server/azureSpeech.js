@@ -1,112 +1,215 @@
+
 const sdk = require('microsoft-cognitiveservices-speech-sdk');
+const { spawn } = require('child_process');
 
-// Practice language (as the frontend sends it) -> Azure locale.
-const LOCALES = { English: 'en-US', German: 'de-DE' };
+function convertToPcm(audioBuffer) {
+  return new Promise((resolve, reject) => {
+    if (!Buffer.isBuffer(audioBuffer) || audioBuffer.length === 0) {
+      return reject(new Error('Audio buffer is empty or invalid'));
+    }
 
-function average(list, key) {
-  const values = list.map((x) => x[key]).filter((v) => typeof v === 'number');
-  if (values.length === 0) return null;
-  return values.reduce((a, b) => a + b, 0) / values.length;
+    const ffmpeg = spawn('ffmpeg', [
+      '-hide_banner',
+      '-loglevel', 'error',
+      '-i', 'pipe:0',
+      '-vn',
+      '-ac', '1',
+      '-ar', '16000',
+      '-f', 's16le',
+      'pipe:1'
+    ]);
+
+    const output = [];
+    const errors = [];
+    let settled = false;
+
+    function fail(error) {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    }
+
+    ffmpeg.stdout.on('data', chunk => output.push(chunk));
+    ffmpeg.stderr.on('data', chunk => errors.push(chunk));
+
+    ffmpeg.on('error', fail);
+
+    ffmpeg.on('close', code => {
+      if (settled) return;
+
+      if (code !== 0) {
+        return fail(new Error(
+          `FFmpeg conversion failed: ${Buffer.concat(errors).toString()}`
+        ));
+      }
+
+      const pcm = Buffer.concat(output);
+
+      if (pcm.length === 0) {
+        return fail(new Error('Converted audio is empty'));
+      }
+
+      settled = true;
+      resolve(pcm);
+    });
+
+    ffmpeg.stdin.on('error', fail);
+    ffmpeg.stdin.end(audioBuffer);
+  });
 }
 
-/**
- * Speech-to-text + unscripted pronunciation assessment with Azure AI Speech.
- *
- * @param {Buffer} pcmBuffer  Raw audio: 16 kHz, 16-bit, mono PCM (see speechAnalysis.toPcm)
- * @param {object} options
- * @param {string} options.language  "English" | "German"
- * @param {number} options.timeoutMs Give up after this long
- * @returns {Promise<{transcript, wordCount, accuracy, fluency, pronunciation, mispronounced}>}
- *          Scores are 0–100, or null when no speech was recognised.
- */
-function analyzePronunciation(pcmBuffer, { language = 'English', timeoutMs = 240000 } = {}) {
-  if (!process.env.AZURE_SPEECH_KEY || !process.env.AZURE_SPEECH_REGION) {
-    return Promise.reject(new Error('AZURE_SPEECH_KEY / AZURE_SPEECH_REGION are not set'));
+function averageScores(scores) {
+  if (!scores.length) return null;
+
+  const fields = [
+    'accuracyScore',
+    'pronunciationScore',
+    'fluencyScore',
+    'completenessScore'
+  ];
+
+  const result = {};
+
+  for (const field of fields) {
+    const values = scores
+      .map(item => item[field])
+      .filter(value => Number.isFinite(value));
+
+    result[field] = values.length
+      ? values.reduce((sum, value) => sum + value, 0) / values.length
+      : null;
   }
+
+  return result;
+}
+
+async function analyzePronunciation(audioBuffer) {
+  if (!process.env.AZURE_SPEECH_KEY || !process.env.AZURE_SPEECH_REGION) {
+    throw new Error('Azure Speech credentials are missing');
+  }
+
+  const pcmBuffer = await convertToPcm(audioBuffer);
 
   return new Promise((resolve, reject) => {
     const speechConfig = sdk.SpeechConfig.fromSubscription(
       process.env.AZURE_SPEECH_KEY,
       process.env.AZURE_SPEECH_REGION
     );
-    speechConfig.speechRecognitionLanguage = LOCALES[language] || 'en-US';
+
+    // First version: English only.
+    speechConfig.speechRecognitionLanguage = 'en-US';
 
     const format = sdk.AudioStreamFormat.getWaveFormatPCM(16000, 16, 1);
     const pushStream = sdk.AudioInputStream.createPushStream(format);
-    // The SDK expects an ArrayBuffer, not a Node Buffer.
-    pushStream.write(pcmBuffer.buffer.slice(pcmBuffer.byteOffset, pcmBuffer.byteOffset + pcmBuffer.byteLength));
+
+    const pcmArrayBuffer = pcmBuffer.buffer.slice(
+      pcmBuffer.byteOffset,
+      pcmBuffer.byteOffset + pcmBuffer.byteLength
+    );
+
+    pushStream.write(pcmArrayBuffer);
     pushStream.close();
 
     const audioConfig = sdk.AudioConfig.fromStreamInput(pushStream);
     const recognizer = new sdk.SpeechRecognizer(speechConfig, audioConfig);
 
-    // Empty reference text = unscripted assessment (the student speaks freely).
-    const assessment = new sdk.PronunciationAssessmentConfig(
+    // Empty reference text: assess spontaneous speech.
+    const assessmentConfig = new sdk.PronunciationAssessmentConfig(
       '',
       sdk.PronunciationAssessmentGradingSystem.HundredMark,
-      sdk.PronunciationAssessmentGranularity.Word,
-      false
+      sdk.PronunciationAssessmentGranularity.Phoneme,
+      true
     );
-    assessment.applyTo(recognizer);
 
-    const segments = [];
-    const words = [];
-    let finished = false;
+    assessmentConfig.applyTo(recognizer);
 
-    const finish = (err) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      recognizer.stopContinuousRecognitionAsync(
-        () => {
-          recognizer.close();
-          if (err) return reject(err);
-          const transcript = segments.map((s) => s.text).join(' ').replace(/\s+/g, ' ').trim();
-          resolve({
-            transcript,
-            wordCount: transcript ? transcript.split(/\s+/).filter(Boolean).length : 0,
-            accuracy: average(segments, 'accuracy'),
-            fluency: average(segments, 'fluency'),
-            pronunciation: average(segments, 'pronunciation'),
-            mispronounced: words
-              .filter((w) => typeof w.accuracy === 'number' && w.accuracy < 60)
-              .slice(0, 15),
-          });
-        },
-        () => {
-          recognizer.close();
-          reject(err || new Error('Azure: could not stop recognition'));
-        }
-      );
-    };
+    let transcript = '';
+    const scores = [];
+    let settled = false;
 
-    const timer = setTimeout(() => finish(new Error('Azure: recognition timed out')), timeoutMs);
+    const timeout = setTimeout(() => {
+      finish(new Error('Azure recognition timed out'));
+    }, 180000);
 
-    recognizer.recognized = (s, e) => {
-      if (e.result.reason !== sdk.ResultReason.RecognizedSpeech || !e.result.text) return;
-      const pa = sdk.PronunciationAssessmentResult.fromResult(e.result);
-      segments.push({
-        text: e.result.text,
-        accuracy: pa?.accuracyScore,
-        fluency: pa?.fluencyScore,
-        pronunciation: pa?.pronunciationScore,
-      });
-      for (const w of pa?.detailResult?.Words || []) {
-        words.push({ word: w.Word, accuracy: w.PronunciationAssessment?.AccuracyScore });
+    function finish(error, result) {
+      if (settled) return;
+
+      settled = true;
+      clearTimeout(timeout);
+
+      try {
+        recognizer.close();
+      } catch (closeError) {
+        console.error('Azure recognizer close error:', closeError.message);
+      }
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve(result);
+      }
+    }
+
+    recognizer.recognized = (sender, event) => {
+      if (event.result.reason !== sdk.ResultReason.RecognizedSpeech) {
+        return;
+      }
+
+      transcript += event.result.text + ' ';
+
+      const assessment =
+        sdk.PronunciationAssessmentResult.fromResult(event.result);
+
+      if (assessment) {
+        scores.push({
+          accuracyScore: assessment.accuracyScore,
+          pronunciationScore: assessment.pronunciationScore,
+          completenessScore: assessment.completenessScore,
+          fluencyScore: assessment.fluencyScore
+        });
       }
     };
 
-    recognizer.canceled = (s, e) => {
-      if (e.reason === sdk.CancellationReason.EndOfStream) return finish();
-      finish(new Error(`Azure recognition canceled: ${e.errorDetails || e.reason}`));
+    recognizer.sessionStopped = () => {
+      finish(null, {
+        transcript: transcript.trim(),
+        scores,
+        averages: averageScores(scores)
+      });
     };
-    recognizer.sessionStopped = () => finish();
+
+    recognizer.canceled = (sender, event) => {
+      console.log('Azure cancellation details:', {
+        reason: event.reason,
+        reasonName: sdk.CancellationReason[event.reason],
+        errorCode: event.errorCode,
+        errorDetails: event.errorDetails
+      });
+    
+      if (event.reason === sdk.CancellationReason.EndOfStream) {
+        finish(null, {
+          transcript: transcript.trim(),
+          scores,
+          averages: averageScores(scores)
+        });
+        return;
+      }
+    
+      finish(new Error(
+        `Azure recognition failed: ${event.errorDetails || event.errorCode || event.reason}`
+      ));
+    };
 
     recognizer.startContinuousRecognitionAsync(
-      () => {},
-      (err) => finish(new Error(`Azure: could not start recognition: ${err}`))
+      () => {
+        console.log('Azure continuous recognition started');
+      },
+      error => {
+        finish(new Error(`Azure start error: ${error}`));
+      }
     );
   });
 }
 
-module.exports = { analyzePronunciation, LOCALES };
+module.exports = { analyzePronunciation };
+

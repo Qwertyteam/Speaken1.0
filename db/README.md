@@ -1,6 +1,6 @@
 # SpeaKen database
 
-PostgreSQL 13 or later. `schema.sql` matches the full 18-table Neon production schema (`public` schema), can be run many times safely, and also upgrades an older SpeaKen database.
+PostgreSQL 13 or later. `schema.sql` matches the full 16-table Neon production schema (`public` schema), can be run many times safely, and also upgrades an older SpeaKen database.
 
 ```bash
 psql "$DATABASE_URL" -f db/schema.sql
@@ -32,7 +32,6 @@ psql "$DATABASE_URL" -f db/seed.sql    # starter topics
 
 - Deleting a user deletes their tokens, sessions, classes, memberships, submissions, words and analytics (`ON DELETE CASCADE`).
 - Deleting a topic clears `practice_sessions.topic_id`; deleting a session clears `assignment_submissions.session_id`; deleting an audio recording clears `assignment_submissions.audio_recording_id` (`ON DELETE SET NULL`).
-- Deleting an instructor on `manual_feedback` sets `instructor_id` to `NULL` (`ON DELETE SET NULL`).
 - E-mail, username and class `join_code` are unique.
 
 ## Tests

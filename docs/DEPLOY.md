@@ -56,8 +56,8 @@ psql "$DATABASE_URL" -c "\dt"
 const corsOptions = {
   origin: [
     "http://localhost:5173",
-    "[http://127.0.0.1:5173](http://127.0.0.1:5173)",
-    "[https://speakken.netlify.app](https://speakken.netlify.app)"
+    "http://127.0.0.1:5173",
+    "https://speakken.netlify.app"
   ],
   credentials: true
 };

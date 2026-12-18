@@ -14,6 +14,7 @@ import {
   BookOpen,
   Wand2,
   ArrowRight,
+  Gauge,
   Mic,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,10 @@ function downloadTextSummary(evaluation, session) {
 
   if (evaluation.improved_example) {
     lines.push("Improved Response Example:", evaluation.improved_example, "");
+  }
+
+  if (evaluation.words_per_minute) {
+    lines.push("Speaking pace:", `${evaluation.words_per_minute} words per minute`, "");
   }
 
   if (evaluation.filler_words_notes) {
@@ -191,7 +196,65 @@ function BreakdownIelts({ evaluation }) {
   );
 }
 
-export default function EvaluationResults({ evaluation, session, onNewSession }) {
+const PACE_NOTES = {
+  slow: "Slow. Try to make shorter pauses. A comfortable pace is 100–160 words per minute.",
+  normal: "Comfortable pace (100–160 words per minute).",
+  fast: "Fast. Slow down a little so that listeners can follow you. A comfortable pace is 100–160 words per minute.",
+};
+
+function SpeechMetrics({ evaluation }) {
+  const { words_per_minute: wpm, pace, pronunciation_percent: pronunciation } = evaluation;
+  if (!wpm && pronunciation == null) return null;
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {wpm ? (
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <Gauge className="h-4 w-4" /> Speaking pace
+          </div>
+          <div className="mt-1 text-2xl font-bold text-foreground">
+            {wpm} <span className="text-sm font-normal text-stone-500">words per minute</span>
+          </div>
+          <p className="mt-1 text-sm text-stone-500">{PACE_NOTES[pace]}</p>
+        </div>
+      ) : null}
+      {pronunciation != null && (
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <Mic className="h-4 w-4" /> Pronunciation
+          </div>
+          <div className={`mt-1 text-2xl font-bold ${scoreTextColor(pronunciation, 100)}`}>
+            {pronunciation} <span className="text-sm font-normal text-stone-500">/ 100</span>
+          </div>
+          <p className="mt-1 text-sm text-stone-500">Shown for information. It is not part of the total score.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Corrections({ title, icon: Icon, items, to }) {
+  if (!items?.length) return null;
+  return (
+    <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+        <Icon className="h-4 w-4" /> {title}
+      </div>
+      <ul className="space-y-3">
+        {items.map((it, i) => (
+          <li key={i} className="text-sm">
+            <span className="text-stone-500 line-through">{it.original}</span>
+            <ArrowRight className="mx-2 inline h-3.5 w-3.5 text-stone-400" />
+            <span className="font-semibold text-foreground">{it[to]}</span>
+            <p className="mt-0.5 text-stone-500">{it.explanation || it.reason}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function EvaluationResults({ evaluation, session, onNewSession, newSessionLabel = "New practice session" }) {
   const navigate = useNavigate();
   if (!evaluation) return null;
 
@@ -219,6 +282,8 @@ export default function EvaluationResults({ evaluation, session, onNewSession })
         {isIelts ? <BreakdownIelts evaluation={evaluation} /> : <Breakdown100 evaluation={evaluation} />}
       </div>
 
+      <SpeechMetrics evaluation={evaluation} />
+
       {evaluation.feedback_summary && (
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -244,6 +309,9 @@ export default function EvaluationResults({ evaluation, session, onNewSession })
         </div>
       )}
 
+      <Corrections title="Grammar corrections" icon={BookOpen} items={evaluation.grammar} to="correction" />
+      <Corrections title="Better words" icon={Wand2} items={evaluation.vocabulary} to="suggestion" />
+
       <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="mb-1 text-sm font-semibold text-foreground">Filler words & pauses</div>
         <p className="text-sm text-stone-500">{evaluation.filler_words_notes || "No notes."}</p>
@@ -251,7 +319,7 @@ export default function EvaluationResults({ evaluation, session, onNewSession })
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Button size="lg" onClick={onNewSession}>
-          <RotateCcw className="h-4 w-4" /> New practice session
+          <RotateCcw className="h-4 w-4" /> {newSessionLabel}
         </Button>
         <Button size="lg" variant="outline" onClick={() => navigate("/history")}>
           <HistoryIcon className="h-4 w-4" /> View progress

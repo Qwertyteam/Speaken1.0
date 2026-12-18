@@ -8,7 +8,7 @@ function formatTime(totalSeconds) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export default function ResearchPhase({ session, onStart, onNewTopic }) {
+export default function ResearchPhase({ session, onStart, onNewTopic, newTopicLabel = "New topic" }) {
   const duration = session?.research_duration_seconds || 900;
   const [remaining, setRemaining] = useState(duration);
   const startedRef = useRef(false);
@@ -45,7 +45,7 @@ export default function ResearchPhase({ session, onStart, onNewTopic }) {
           onClick={onNewTopic}
           className="inline-flex items-center gap-1 text-sm font-medium text-stone-500 hover:text-foreground"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> New topic
+          <RotateCcw className="h-3.5 w-3.5" /> {newTopicLabel}
         </button>
       </div>
 

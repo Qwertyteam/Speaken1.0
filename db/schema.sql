@@ -1,110 +1,95 @@
+-- SpeaKen database schema (PostgreSQL 13 or later). Matches the server code.
+-- Safe to run many times: it creates what is missing and adds new columns to an older database.
+-- Usage: psql "$DATABASE_URL" -f db/schema.sql
 
-
+-- ---------- Users and access ----------
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    role VARCHAR(20) NOT NULL DEFAULT 'STUDENT',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'STUDENT';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(150);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS language VARCHAR(50) DEFAULT 'English';
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ---------- Speaking practice ----------
 CREATE TABLE IF NOT EXISTS topics (
     id BIGSERIAL PRIMARY KEY,
     title VARCHAR(200) NOT NULL,
     category VARCHAR(50),
     description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE topics ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20) DEFAULT 'intermediate';
+ALTER TABLE topics ADD COLUMN IF NOT EXISTS reading_text TEXT;
+ALTER TABLE topics ADD COLUMN IF NOT EXISTS key_facts JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE topics ADD COLUMN IF NOT EXISTS vocabulary JSONB NOT NULL DEFAULT '[]';
 
 CREATE TABLE IF NOT EXISTS practice_sessions (
     id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     topic_id BIGINT REFERENCES topics(id) ON DELETE SET NULL,
-    session_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    duration_minutes INT,
-    feedback TEXT
+    session_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'research';
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS topic VARCHAR(255);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS topic_guidance TEXT;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS language VARCHAR(50);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS category VARCHAR(50);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS research_duration_seconds INTEGER;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS speaking_time_limit INTEGER;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS speaking_duration_seconds INTEGER;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS recording_url TEXT;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS transcript TEXT;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS evaluation_scale VARCHAR(20) NOT NULL DEFAULT '100-point';
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS overall_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS overall_band NUMERIC(3,1);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS content_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS fluency_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS grammar_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS vocabulary_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS pronunciation_score NUMERIC(5,2);
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS words_per_minute INTEGER;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS feedback_summary TEXT;
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS strengths JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS improvements JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE practice_sessions ADD COLUMN IF NOT EXISTS filler_words_notes TEXT;
+
+CREATE TABLE IF NOT EXISTS user_known_words (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    word_id VARCHAR(40) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, word_id)
 );
 
-ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'STUDENT';
-
-CREATE TABLE IF NOT EXISTS audio_recordings (
-    id BIGSERIAL PRIMARY KEY,
-    session_id BIGINT REFERENCES practice_sessions(id) ON DELETE CASCADE,
-    audio_url VARCHAR(500) NOT NULL,
-    transcript TEXT,
-    wpm_rate INT,
-    grammar_score INT,
-    pronunciation_score INT,
-    ai_feedback_json JSONB,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS assignments (
-    id BIGSERIAL PRIMARY KEY,
-    instructor_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    title VARCHAR(200) NOT NULL,
-    prompt_text TEXT NOT NULL,
-    max_duration_seconds INT DEFAULT 180,
-    due_date TIMESTAMP,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS assignment_submissions (
-    id BIGSERIAL PRIMARY KEY,
-    assignment_id BIGINT REFERENCES assignments(id) ON DELETE CASCADE,
-    student_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    audio_recording_id BIGINT REFERENCES audio_recordings(id) ON DELETE SET NULL,
-    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-CREATE INDEX IF NOT EXISTS idx_topics_title ON topics(title);
+-- ---------- Indexes ----------
 CREATE INDEX IF NOT EXISTS idx_topics_category ON topics(category);
-CREATE INDEX IF NOT EXISTS idx_audio_recordings_session ON audio_recordings(session_id);
-
-
-
-CREATE OR REPLACE VIEW view_student_performance AS
-SELECT
-    u.id AS student_id,
-    u.username,
-    COUNT(ar.id) AS total_recordings,
-    ROUND(AVG(ar.grammar_score), 2) AS avg_grammar,
-    ROUND(AVG(ar.pronunciation_score), 2) AS avg_pronunciation,
-    ROUND(AVG(ar.wpm_rate), 0) AS avg_wpm
-FROM users u
-LEFT JOIN practice_sessions ps ON u.id = ps.user_id
-LEFT JOIN audio_recordings ar ON ps.id = ar.session_id
-WHERE u.role = 'STUDENT'
-GROUP BY u.id, u.username;
-
-
-
-CREATE TABLE IF NOT EXISTS manual_feedback (
-    id BIGSERIAL PRIMARY KEY,
-    submission_id BIGINT REFERENCES assignment_submissions(id) ON DELETE CASCADE,
-    instructor_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    comment_text TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-
-CREATE TABLE IF NOT EXISTS student_analytics (
-    id BIGSERIAL PRIMARY KEY,
-    student_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    avg_grammar_score NUMERIC(5, 2),
-    avg_pronunciation_score NUMERIC(5, 2),
-    avg_wpm INT,
-    total_practice_minutes INT DEFAULT 0,
-    recorded_date DATE DEFAULT CURRENT_DATE,
-    CONSTRAINT unique_student_date UNIQUE (student_id, recorded_date)
-);
-
-
-CREATE TABLE IF NOT EXISTS refresh_tokens (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
-    token VARCHAR(500) NOT NULL UNIQUE,
-    expires_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-
-CREATE INDEX IF NOT EXISTS idx_analytics_student_date ON student_analytics(student_id, recorded_date);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_date ON practice_sessions(user_id, session_date DESC);
+CREATE INDEX IF NOT EXISTS idx_sessions_recording ON practice_sessions(recording_url);

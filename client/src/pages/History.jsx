@@ -46,8 +46,8 @@ export default function History() {
     ? Math.round(Math.max(...completed.map(normalizedPercent)))
     : 0;
 
-  const chartData = [...completed].reverse().map((s, i) => ({
-    label: `#${i + 1}`,
+  const chartData = [...completed].reverse().map((s) => ({
+    label: new Date(s.created_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
     score: Math.round(normalizedPercent(s)),
   }));
 

@@ -73,6 +73,14 @@ async function request(path, { method = "GET", body, headers = {} } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Lets per-user caches (e.g. known vocabulary words) reset when the account changes.
+function authChanged() {
+  try {
+    window.dispatchEvent(new Event("speaken:auth-changed"));
+  } catch {
+  }
+}
+
 export const api = {
   topics: {
   async list() {
@@ -95,13 +103,14 @@ export const api = {
       return request("/api/auth/me");
     },
     login(email, password) {
-
+      authChanged();
       return request("/api/auth/login", { method: "POST", body: { email, password } });
     },
     register(email, password) {
       return request("/api/auth/register", { method: "POST", body: { email, password } });
     },
     async logout() {
+      authChanged();
       if (isLocalMode()) {
         try {
           localStorage.removeItem(LOCAL_USER_KEY);
@@ -157,6 +166,10 @@ export const api = {
         return Promise.resolve(items[idx]);
       }
       return request(`/api/sessions/${id}`, { method: "PATCH", body: data });
+    },
+    get(id) {
+      if (isLocalMode()) return Promise.resolve(loadLocalSessions().find((s) => s.id === id) || null);
+      return request(`/api/sessions/${id}`);
     },
   },
 
@@ -220,6 +233,12 @@ export const api = {
     },
   },
 
+  vocabulary: {
+    known: () => (isLocalMode() ? Promise.resolve([]) : request("/api/vocabulary/known")),
+    markKnown: (id) => request(`/api/vocabulary/known/${encodeURIComponent(id)}`, { method: "PUT" }),
+    unmarkKnown: (id) => request(`/api/vocabulary/known/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  },
+
   async uploadFile(file) {
     if (isLocalMode()) {
       return { file_url: URL.createObjectURL(file) };
@@ -235,3 +254,9 @@ export const api = {
     return res.json();
   },
 };
+
+// Uploaded recordings are stored as "/uploads/…" on the backend.
+export function mediaUrl(url) {
+  if (!url) return null;
+  return url.startsWith("/") ? `${BASE_URL}${url}` : url;
+}

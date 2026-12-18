@@ -28,22 +28,28 @@ export default function StreakCounter() {
   const [streak, setStreak] = useState(null);
 
   useEffect(() => {
-    (async () => {
+    const load = async () => {
       try {
         const sessions = await api.sessions.list({ status: "completed", limit: 100 });
         setStreak(computeStreak(sessions));
       } catch {
         setStreak(0);
       }
-    })();
+    };
+    load();
+    window.addEventListener("speaken:progress-changed", load);
+    return () => window.removeEventListener("speaken:progress-changed", load);
   }, []);
 
   if (streak === null) return null;
 
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground">
+    <div
+      title={`${streak}-day practice streak`}
+      className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-sm font-semibold tabular-nums text-accent-foreground"
+    >
       <Flame className="h-4 w-4" />
-      {streak} {streak === 1 ? "day" : "days"}
+      {streak}
     </div>
   );
 }

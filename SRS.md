@@ -30,7 +30,7 @@ The repository contains React/Vite deployment references, a Node.js/Express back
 |---|---|---|---|---|
 | US-01 | Student registration | Must | Done | TC-01–TC-03 PASS; registration and validation flows confirmed. |
 | US-02 | Secure login and persistent session | Must | Done | TC-04–TC-06 and TC-16 PASS; login, protected access, and session flow confirmed. |
-| US-03 | Microphone setup and test | Should | Done | Student practice workflow confirmed working in the MVP3 production check. |
+| US-03 | Microphone setup and test | Should | Deferred | Not part of the student release. The browser asks for microphone access when the recording starts. |
 | US-04 | Browse/select speaking topics | Must | Done | TC-07 PASS; topic catalog and selection confirmed. |
 | US-05 | Record and submit audio | Must | Done | TC-08–TC-09 PASS; recording submission and invalid-input handling confirmed. |
 | US-06 | Live transcript preview | Should | Done | Speech practice and transcript-related workflow confirmed working by the tester. |

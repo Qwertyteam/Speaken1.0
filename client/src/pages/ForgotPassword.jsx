@@ -38,7 +38,7 @@ export default function ForgotPassword() {
             <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-[#7A5C40] text-white">
               <LogIn size={20} />
             </div>
-            <h1 className="text-xl font-bold text-[#2B2118]">Forget Password?</h1>
+            <h1 className="text-xl font-bold text-[#2B2118]">Forgot password?</h1>
             <h2 className="mt-5 text-xl font-semibold text-[#2B2118]">SpeaKen</h2>
           </div>
 

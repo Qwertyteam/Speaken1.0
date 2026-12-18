@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Video, Square, Loader2 } from "lucide-react";
+import { Video, Square, Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function formatTime(totalSeconds) {
@@ -8,7 +8,7 @@ function formatTime(totalSeconds) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export default function PresentationPhase({ session, onComplete, analyzing }) {
+export default function PresentationPhase({ session, onComplete, analyzing, onRetake }) {
   const limitSeconds = (session?.speaking_time_limit || 3) * 60;
   const videoRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -19,11 +19,20 @@ export default function PresentationPhase({ session, onComplete, analyzing }) {
   const [elapsed, setElapsed] = useState(0);
   const [permissionError, setPermissionError] = useState("");
   const [recording, setRecording] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const resultRef = useRef(null); // { blob, seconds } — kept so analysis can be retried
 
   const stopAndAnalyze = () => {
     if (stoppedRef.current) return;
     stoppedRef.current = true;
+    // Stop the timer right away; the recorder finishes and hands over the video in onstop.
+    setRecording(false);
+    setStopped(true);
     mediaRecorderRef.current?.stop();
+  };
+
+  const retryAnalysis = () => {
+    if (resultRef.current) onComplete(resultRef.current.blob, resultRef.current.seconds);
   };
 
   useEffect(() => {
@@ -43,7 +52,14 @@ export default function PresentationPhase({ session, onComplete, analyzing }) {
           videoRef.current.play().catch(() => {});
         }
 
-        const recorder = new MediaRecorder(stream);
+        // Record real video (camera + mic). Pick a format the browser supports.
+        const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(
+          (t) => window.MediaRecorder?.isTypeSupported?.(t)
+        );
+        const recorder = new MediaRecorder(stream, {
+          ...(mimeType ? { mimeType } : {}),
+          videoBitsPerSecond: 1_000_000,
+        });
         mediaRecorderRef.current = recorder;
         chunksRef.current = [];
 
@@ -52,8 +68,11 @@ export default function PresentationPhase({ session, onComplete, analyzing }) {
         };
         recorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-          onComplete(blob, Math.min(elapsedRef.current, limitSeconds));
+          const type = (recorder.mimeType || "video/webm").split(";")[0];
+          const blob = new Blob(chunksRef.current, { type });
+          const seconds = Math.min(elapsedRef.current, limitSeconds);
+          resultRef.current = { blob, seconds };
+          onComplete(blob, seconds);
         };
 
         recorder.start();
@@ -115,7 +134,15 @@ export default function PresentationPhase({ session, onComplete, analyzing }) {
         ) : (
           <>
             <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-foreground/80 px-2.5 py-1 text-xs font-semibold text-background">
-              <span className="h-2 w-2 rounded-full bg-red-500" /> REC
+              {stopped ? (
+                <>
+                  <Square className="h-2.5 w-2.5 fill-current" /> STOPPED
+                </>
+              ) : (
+                <>
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> REC
+                </>
+              )}
             </span>
             <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 text-sm font-semibold tabular-nums text-background">
               {formatTime(Math.max(limitSeconds - elapsed, 0))}
@@ -128,24 +155,41 @@ export default function PresentationPhase({ session, onComplete, analyzing }) {
         <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progressPct}%` }} />
       </div>
 
-      <Button
-        size="lg"
-        className="mt-5 w-full"
-        disabled={analyzing || !!permissionError}
-        onClick={stopAndAnalyze}
-      >
-        {analyzing ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Analyzing...
-          </>
-        ) : (
-          <>
-            <Square className="h-4 w-4" /> Stop & analyze
-          </>
-        )}
-      </Button>
+      {stopped && !analyzing && resultRef.current ? (
+        // Analysis failed (e.g. no speech heard): record again or retry with the same video.
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <Button size="lg" onClick={onRetake}>
+            <RotateCcw className="h-4 w-4" /> Record again
+          </Button>
+          <Button size="lg" variant="outline" onClick={retryAnalysis}>
+            <Video className="h-4 w-4" /> Analyze same video again
+          </Button>
+        </div>
+      ) : (
+        <Button
+          size="lg"
+          className="mt-5 w-full"
+          disabled={analyzing || stopped || !!permissionError}
+          onClick={stopAndAnalyze}
+        >
+          {analyzing || stopped ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" /> Analyzing...
+            </>
+          ) : (
+            <>
+              <Square className="h-4 w-4" /> Stop & analyze
+            </>
+          )}
+        </Button>
+      )}
+      {permissionError && onRetake && (
+        <Button size="lg" variant="outline" className="mt-3 w-full" onClick={onRetake}>
+          <RotateCcw className="h-4 w-4" /> Try camera again
+        </Button>
+      )}
       <p className="mt-2 text-xs text-stone-500">
-        Spoken so far: {formatTime(elapsed)} of {formatTime(limitSeconds)}
+        {stopped ? "Recorded" : "Spoken so far"}: {formatTime(elapsed)} of {formatTime(limitSeconds)}
       </p>
     </div>
   );

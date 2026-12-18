@@ -3,7 +3,7 @@ import { Sparkles, Globe, BarChart3, Clock, Mic, ArrowRight, Loader2 } from "luc
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 
-const LANGUAGES = ["English","German"];
+const LANGUAGES = ["English"];
 const CATEGORIES = [
   "Random",
   "Business",
@@ -45,7 +45,7 @@ export default function PracticeSetup({ onGenerate, loading }) {
   const [language, setLanguage] = useState("English");
   const [category, setCategory] = useState("Random");
   const [difficulty, setDifficulty] = useState("intermediate");
-  const [timeLimit, setTimeLimit] = useState(3);
+  const [timeLimit, setTimeLimit] = useState(1);
   const [evalScale, setEvalScale] = useState("100-point");
 
   const handleSubmit = () => {

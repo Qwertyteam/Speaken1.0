@@ -149,7 +149,7 @@ Check the actual backend and frontend configuration before using this example.
 
 ## 8. Deployment
 
-Frontend: https://speakken.netlify.app/
+Frontend: https://speaken1.netlify.app/
 
 Backend: Render deployment.
 

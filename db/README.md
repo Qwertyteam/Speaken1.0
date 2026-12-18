@@ -30,9 +30,9 @@ psql "$DATABASE_URL" -f db/seed.sql    # starter topics
 
 ## Integrity rules
 
-- Deleting a user deletes their tokens, sessions, classes, memberships, submissions, words and analytics (`ON DELETE CASCADE`).
+- Deleting a user deletes their tokens, sessions, submissions, words and analytics (`ON DELETE CASCADE`).
 - Deleting a topic clears `practice_sessions.topic_id`; deleting a session clears `assignment_submissions.session_id`; deleting an audio recording clears `assignment_submissions.audio_recording_id` (`ON DELETE SET NULL`).
-- E-mail, username and class `join_code` are unique.
+- E-mail and username are unique.
 
 ## Tests
 

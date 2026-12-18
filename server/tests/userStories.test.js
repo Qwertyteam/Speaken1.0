@@ -258,8 +258,8 @@ test('US-11 colours scores by level: green from 80%, amber from 60%, red below',
   assert.equal(scoreTextColor(7.5, 9), 'text-emerald-600');
 });
 
-/* ---------- US-15 Export ---------- */
-test('US-15 exports the own results of a student', async () => {
+/* ---------- Export of own results ---------- */
+test('Export: a student downloads the own results', async () => {
   reset([/FROM practice_sessions WHERE user_id/, [{ session_date: null, topic: 'Travel', evaluation_scale: 'ielts', overall_band: 6.5, words_per_minute: 120 }]]);
   const r = await call('GET', '/api/v1/reports/export-csv', { user: student });
   assert.deepEqual(db.log.at(-1).params, [7]);

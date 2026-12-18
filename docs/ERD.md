@@ -1,11 +1,11 @@
 # SpeaKen — Entity-Relationship Diagram
 
-The diagram shows the SpeaKen PostgreSQL database tables (`public` schema) in the pre-code-freeze scope plus `user_known_words`, their columns, and their relationships[cite: 1, 2].
-It aligns with [`db/schema.sql`](../db/schema.sql)[cite: 2]. `PK` = primary key, `FK` = foreign key, `UK` = unique[cite: 2].
+The diagram shows the 16 tables of the SpeaKen PostgreSQL database, their columns and their relationships.
+It matches [`db/schema.sql`](../db/schema.sql). `PK` = primary key, `FK` = foreign key, `UK` = unique.
 
 ![SpeaKen ERD](erd.png)
 
-High-resolution vector version: [erd.svg](erd.svg) (or PDF export: [speaken-erd.pdf](erd/speaken-erd.pdf)).
+High-resolution vector version: [erd.svg](erd.svg).
 
 ## Diagram source (Mermaid)
 
@@ -21,7 +21,7 @@ erDiagram
   practice_sessions ||--o{ audio_recordings : "contains"
   audio_recordings ||--o{ ai_feedback : "receives"
 
-  users ||--o{ assignments : "instructs"
+  users ||--o{ assignments : "creates"
   assignments ||--o{ assignment_submissions : "receives"
   users ||--o{ assignment_submissions : "submits"
   practice_sessions ||--o{ assignment_submissions : "linked_to"
@@ -94,7 +94,6 @@ erDiagram
     int research_duration_seconds
     int speaking_time_limit
     int speaking_duration_seconds
-    int duration_minutes
     text recording_url
     text transcript
     varchar evaluation_scale "100-point / ielts"
@@ -213,23 +212,29 @@ erDiagram
   }
 ```
 
-## Notes about the entities
+## Tables
 
-| Entity | Comment |
-|---|---|
-| users | Student and instructor accounts; only a bcrypt hash of the password is stored[cite: 2]. |
-| refresh_tokens, password_reset_tokens, email_verification_tokens | Auth and verification tokens with expiration metadata[cite: 1, 2]. |
-| topics | Speaking topics with category, difficulty, reading text, and JSON facts/vocabulary[cite: 1, 2]. |
-| practice_sessions | Central speaking attempt entity with transcript, scores, WPM, and JSON feedback[cite: 1, 2]. |
-| audio_recordings, ai_feedback | Audio artifacts and Azure/Gemini evaluation breakdowns[cite: 1]. |
-| assignments, assignment_submissions, manual_feedback | Instructor tasks, student submissions, and manual review notes[cite: 1]. |
-| vocabulary_collections, vocabulary_words | Curated vocabulary sets and word entries[cite: 1]. |
-| user_known_words | Words a student marked as known[cite: 2]. |
-| student_analytics | Aggregated speaking metrics per student and date[cite: 1]. |
-| video_advertisements | Standalone promotional video metadata[cite: 1]. |
+| Group | Table | Purpose |
+|---|---|---|
+| Accounts | `users` | All accounts; only a bcrypt hash of the password is stored |
+| Accounts | `refresh_tokens` | Refresh tokens |
+| Accounts | `email_verification_tokens` | E-mail confirmation links |
+| Accounts | `password_reset_tokens` | Password reset links |
+| Practice | `topics` | Speaking topics with reading text, key facts and vocabulary |
+| Practice | `practice_sessions` | Practice attempts with transcript, scores and AI feedback |
+| Practice | `audio_recordings` | Audio recordings and quick metrics |
+| Practice | `ai_feedback` | Azure and Gemini evaluations |
+| Assignments | `assignments` | Speaking assignments |
+| Assignments | `assignment_submissions` | Submitted assignments |
+| Assignments | `manual_feedback` | Written comments on submissions |
+| Vocabulary | `vocabulary_collections` | Vocabulary sets |
+| Vocabulary | `vocabulary_words` | Words inside collections |
+| Vocabulary | `user_known_words` | Words marked as known by users |
+| Analytics | `student_analytics` | Daily aggregated student metrics |
+| Media | `video_advertisements` | Video ad entries |
 
 ## Integrity rules
 
-- Deleting a user cascades to dependent sessions, tokens, submissions, analytics, and known words[cite: 1, 2].
-- Deleting a topic keeps linked sessions and clears `topic_id` (`ON DELETE SET NULL`)[cite: 2].
-- `users.email` and `users.username` are unique[cite: 2].
+- Deleting a user deletes the user's sessions, tokens, submissions, analytics and known words (`ON DELETE CASCADE`).
+- Deleting a topic keeps the linked sessions and clears `topic_id` (`ON DELETE SET NULL`).
+- `users.email` and `users.username` are unique.

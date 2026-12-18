@@ -13,7 +13,7 @@ AI services:
 
 ## 2. Frontend Deployment
 The frontend is deployed using Netlify.
-- **Production URL:** `https://speakken.netlify.app/`
+- **Production URL:** `https://speaken1.netlify.app/`
 - **Build Command:** `npm install && npm run build`
 - **Publish Directory:** `dist`
 

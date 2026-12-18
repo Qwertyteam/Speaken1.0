@@ -15,7 +15,6 @@ The test cases cover:
 - Audio recording and submission.
 - AI grammar and vocabulary feedback.
 - Pronunciation assessment.
-- Instructor assignment functionality.
 - Authentication and protected routes.
 
 ## 2. Test Execution

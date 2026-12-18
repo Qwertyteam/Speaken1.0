@@ -54,8 +54,6 @@ The system focuses on:
 - Grammar and vocabulary feedback.
 - Practice history and progress tracking.
 
-Only features implemented and verified in the final application should be presented as completed.
-
 ## 5. System Architecture
 
 ```text
@@ -127,13 +125,9 @@ npm install
 npm run dev
 ```
 
-Use the actual frontend directory name in your repository.
-
 ## 7. Environment Variables
 
 Never commit the real `.env` file.
-
-Required variables may include:
 
 ```env
 PORT=3000
@@ -144,8 +138,6 @@ AZURE_SPEECH_REGION=YOUR_AZURE_REGION
 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
 VITE_API_URL=YOUR_BACKEND_API_URL
 ```
-
-Check the actual backend and frontend configuration before using this example.
 
 ## 8. Deployment
 
@@ -168,10 +160,7 @@ See `docs/DEPLOY.md` for deployment instructions.
 | `docs/deployment-report-week-11.md` | Deployment verification |
 | `README.md` | Project overview and setup |
 
-## 10. Project Status
-
-The project status and completed features should reflect the final tested application.
-
-## 11. License
+## 10. License
 
 Academic project developed by Team QWERTY.
+```[cite: 6]

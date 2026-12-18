@@ -18,21 +18,16 @@ The frontend is deployed using Netlify.
 - **Publish Directory:** `dist`
 
 ### Frontend Environment Variables
-Configure the following variable in Netlify:
 ```env
 VITE_API_URL=YOUR_BACKEND_API_URL
 
 ```
-
-Replace `YOUR_BACKEND_API_URL` with the actual deployed backend URL.
 
 ## 3. Backend Deployment
 
 The backend is deployed using Render.
 
 ### Backend Environment Variables
-
-Configure the following variables in Render:
 
 ```env
 PORT=3000
@@ -44,37 +39,18 @@ GEMINI_API_KEY=YOUR_GEMINI_API_KEY
 
 ```
 
-Use the exact environment variable names expected by the server code. Never commit real secrets to Git.
-
 ## 4. Database Deployment
 
-Keep the production database separate from development.
+* **Schema:** `db/schema.sql`
+* **ERD:** `docs/ERD.md`
 
-* **Schema & ERD scope:** Apply `db/schema.sql` and keep `docs/ERD.md` aligned with the pre-code-freeze tables plus `user_known_words` (excluding `classes`, `class_members`, and `assignments.class_id`).
-
-Before deployment:
-
-1. Verify the database connection.
-2. Apply the schema:
 ```bash
 psql "$DATABASE_URL" -f db/schema.sql
-
-```
-
-
-3. Verify tables exist:
-```bash
 psql "$DATABASE_URL" -c "\dt"
 
 ```
 
-
-4. Confirm the backend can read and write data.
-5. Confirm production credentials are stored securely.
-
 ## 5. CORS Configuration
-
-Allow requests from the deployed frontend domain:
 
 ```js
 const corsOptions = {

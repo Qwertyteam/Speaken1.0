@@ -21,7 +21,7 @@ SpeaKen is an AI-assisted English speaking practice platform intended to help le
 
 ## Production
 
-- Frontend: https://speakken.netlify.app/
+- Frontend: https://speaken1.netlify.app/
 - Backend API: https://speaken.onrender.com (the frontend calls it through the Netlify proxy `/api/*`)
 
 ## Demo accounts

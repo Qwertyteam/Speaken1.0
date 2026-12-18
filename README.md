@@ -10,7 +10,7 @@ SpeaKen is an AI-assisted English speaking practice platform intended to help le
 | Kaussar | Frontend |
 | Alsu | Database |
 | Dilnaz | Backend |
-| Joe Aliona de Sara | Backend (AI integration) |
+| Joel Aliona de Sara | Backend (AI integration) |
 
 ## Technology stack
 

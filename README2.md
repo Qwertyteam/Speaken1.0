@@ -21,7 +21,7 @@ The system focuses on:
 | Kaussar Kadyrbay | Frontend Developer |
 | Alsu Sharafiyeva | Database Developer |
 | Dilnaz Asylbek | Backend Developer |
-| Joe Aliona de Sara | Backend Developer (AI integration) |
+| Joel Aliona de Sara | Backend Developer (AI integration) |
 
 ## 3. Technologies Used
 
@@ -163,4 +163,3 @@ See `docs/DEPLOY.md` for deployment instructions.
 ## 10. License
 
 Academic project developed by Team QWERTY.
-```[cite: 6]
